@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>药用植物学刷题</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    background: linear-gradient(180deg, #f5f7ff 0%, #eef0ff 100%);
+    margin: 0; padding: 14px; color: #222;
+  }
+  .wrap { max-width: 600px; margin: 0 auto; }
+  h1 { color: #2563eb; font-size: 20px; margin: 6px 0 12px; display: flex; align-items: center; gap: 8px; }
+  h1::before { content: "●"; color: #a855f7; font-size: 15px; }
+
+  .tabs {
+    display: flex; gap: 4px; background: #fff; padding: 5px;
+    border-radius: 999px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    overflow-x: auto;
+  }
+  .tabs button {
+    flex: 1; border: 0; background: transparent; padding: 8px 5px;
+    border-radius: 999px; font-size: 12px; color: #555; cursor: pointer; white-space: nowrap;
+  }
+  .tabs button.active {
+    background: linear-gradient(90deg, #ec4899, #6366f1); color: #fff; font-weight: 600;
+  }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 10px 4px; text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .num { font-size: 19px; font-weight: 800; color: #7c3aed; }
+  .label { color: #777; font-size: 11px; margin-top: 2px; }
+
+  .actions { display: flex; gap: 10px; margin: 10px 0; }
+  .actions button {
+    flex: 1; padding: 9px; border-radius: 999px; border: 1px solid #e5e7eb;
+    background: #fff; font-size: 13px; cursor: pointer; color: #333;
+  }
+  .actions button.wrong-btn { border-color: #fbcfe8; color: #be185d; background: #fff5f9; }
+  .actions button.reset-btn { border-color: #bfdbfe; color: #1d4ed8; background: #eff6ff; }
+
+  .progress { height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .progress div { height: 100%; width: 0; background: linear-gradient(90deg, #ec4899, #3b82f6); transition: .3s; }
+
+  .question {
+    background: #fff; border-radius: 16px; padding: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  .tags span {
+    display: inline-block; background: #e0f2fe; color: #0369a1;
+    padding: 3px 9px; border-radius: 99px; font-size: 11px; margin-right: 5px; margin-bottom: 5px;
+  }
+  .stem { font-size: 15px; line-height: 1.7; margin: 10px 0 14px; font-weight: 500; white-space: pre-wrap; }
+  .opt {
+    display: block; width: 100%; text-align: left; padding: 11px 13px;
+    margin: 8px 0; border-radius: 12px; border: 1px solid #e5e7eb;
+    background: #fafafa; font-size: 14px; cursor: pointer; line-height: 1.5;
+  }
+  .opt.correct { background: #dcfce7; border-color: #22c55e; color: #166534; font-weight: 600; }
+  .opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .opt:disabled { cursor: default; }
+  .hint { font-size: 13px; color: #666; margin-top: 8px; min-height: 18px; white-space: pre-wrap; }
+
+  .reveal-btn {
+    width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px;
+    border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3;
+    font-size: 14px; cursor: pointer;
+  }
+  .answer-box {
+    display: none; margin-top: 10px; padding: 12px;
+    background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;
+    color: #14532d; font-size: 14px; line-height: 1.75; white-space: pre-wrap;
+  }
+  .answer-box.show { display: block; }
+
+  .nav { display: flex; gap: 10px; margin-top: 14px; }
+  .nav button {
+    flex: 1; padding: 11px; border-radius: 12px; border: 1px solid #e5e7eb;
+    background: #fff; font-size: 14px; color: #333; cursor: pointer;
+  }
+  .nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>药用植物学刷题</h1>
+
+  <div class="tabs" id="tabs">
+    <button class="active" data-mode="all">全部</button>
+    <button data-mode="single">单选</button>
+    <button data-mode="blank">填空</button>
+    <button data-mode="tf">判断</button>
+    <button data-mode="term">名词解释</button>
+    <button data-mode="essay">简答</button>
+    <button data-mode="wrong">错题</button>
+    <button data-mode="random">随机</button>
+  </div>
+
+  <div class="stats">
+    <div class="card"><div class="num" id="total">0</div><div class="label">总题数</div></div>
+    <div class="card"><div class="num" id="done">0</div><div class="label">已作答</div></div>
+    <div class="card"><div class="num" id="right">0</div><div class="label">答对</div></div>
+    <div class="card"><div class="num" id="wrong">0</div><div class="label">错题</div></div>
+  </div>
+
+  <div class="actions">
+    <button class="wrong-btn" onclick="onlyWrongRedo()">📕 只做错题</button>
+    <button class="reset-btn" onclick="resetAll()">↻ 清零重做</button>
+  </div>
+
+  <div class="progress"><div id="bar"></div></div>
+
+  <div class="question">
+    <div class="tags">
+      <span id="unit">单选题</span>
+      <span id="index">第 1 / 1 题</span>
+    </div>
+    <div class="stem" id="stem"></div>
+    <div id="options"></div>
+    <div class="hint" id="hint"></div>
+    <button class="reveal-btn" id="revealBtn" onclick="toggleReveal()" style="display:none;">👁 显示答案</button>
+    <div class="answer-box" id="answerBox"></div>
+
+    <div class="nav">
+      <button id="prevBtn" onclick="prevQ()">⬅️ 上一题</button>
+      <button id="nextBtn" onclick="nextQ()">下一题 ➡️</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 题库 ====================
+const questions = [
+  // ===== 一、单项选择题 100道 =====
+  { type:"single", unit:"单选题", stem:"1. 加入间苯三酚试液和盐酸显红色反应的细胞壁是（）", options:["木质化细胞壁","角质化细胞壁","矿质化细胞壁","纤维素细胞壁"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"2. 碳酸钙钟乳体多存在于桑科、爵床科植物叶的（）", options:["细胞核上","质体上","细胞壁上","胞间隙中"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"3. 草酸钙结晶主要分布在细胞的（）", options:["细胞液中","细胞核中","质体中","线粒体中"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"4. 能够积累淀粉形成淀粉粒的细胞器是（）", options:["叶绿体","白色体","有色体","溶酶体"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"5. 人参根中所含草酸钙结晶类型为（）", options:["方晶","簇晶","柱晶","针晶"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"6. 根内皮层上少数不发生细胞壁增厚的细胞称为（）", options:["泡状细胞","运动细胞","通道细胞","填充细胞"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"7. 凯氏带位于根的哪一结构（）", options:["外皮层","中皮层","内皮层","中柱鞘"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"8. 下列不属于分泌组织的是（）", options:["腺毛","角质层","乳管","油室"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"9. 气孔轴式指保卫细胞与副卫细胞的（）", options:["大小","排列关系","数目","来源"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"10. 下列细胞中可含有叶绿体的是（）", options:["石细胞","纤维细胞","厚角细胞","管胞"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"11. 纤维次生壁外层密嵌细小草酸钙晶体的称为（）", options:["晶鞘纤维","韧皮纤维","嵌晶纤维","木纤维"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"12. 薄荷叶的气孔轴式为（）", options:["平轴式","直轴式","不定式","不等式"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"13. 属于生活细胞，成熟后无细胞核的是（）", options:["石细胞","纤维细胞","导管细胞","筛管细胞"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"14. 根初生构造特有的维管束类型是（）", options:["无限外韧维管束","辐射维管束","周木维管束","周韧维管束"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"15. 多数木本植物茎木栓形成层最初来源于（）", options:["髓射线细胞","皮层内侧细胞","韧皮部细胞","表皮细胞"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"16. 束中形成层来源于（）", options:["原形成层","基本分生组织","原表皮层","木栓形成层"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"17. 双子叶植物叶片上表皮下方，含大量叶绿体的组织是（）", options:["上表皮","栅栏组织","海绵组织","下表皮"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"18. 通常所说的花是哪类植物特有的（）", options:["孢子植物","蕨类植物","裸子植物","被子植物"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"19. 锦葵科的典型雄蕊类型是（）", options:["单体雄蕊","二体雄蕊","四强雄蕊","聚药雄蕊"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"20. 菊科植物的雄蕊类型为（）", options:["单体雄蕊","二体雄蕊","四强雄蕊","聚药雄蕊"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"21. 构成雌蕊的基本单位心皮属于（）", options:["变态叶","变态根","变态茎","变态托叶"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"22. 被子植物胚珠常着生在心皮的（）", options:["中缝线上","腹缝线上","背缝线上","心皮边缘"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"23. 双受精是哪类植物特有生殖现象（）", options:["被子植物","裸子植物","低等植物","孢子植物"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"24. 被子植物胚乳由精子与什么结合发育而来（）", options:["助细胞","卵细胞","反足细胞","极核细胞"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"25. 莲蓬属于（）", options:["聚合浆果","聚合坚果","聚合核果","聚合瘦果"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"26. 无花果肉质膨大食用部分是（）", options:["花托","花序托","花序轴","花被"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"27. 被子植物主要输水组织为（）", options:["导管","管胞","筛管","伴胞"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"28. 五加科典型花序类型是（）", options:["伞形花序","伞房花序","轮伞花序","聚伞花序"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"29. 中药丁香（桃金娘科）入药部位是（）", options:["果实","花蕾","根","叶"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"30. 黄芪正品基源为膜荚黄芪和（）", options:["扁茎黄芪","蒙古黄芪","多序岩黄芪","刺果甘草"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"31. 十字花科特有的果实类型是（）", options:["荚果","角果","瘦果","核果"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"32. 伞形科植物叶柄基部常扩大形成（）", options:["托叶鞘","叶鞘","卷须","翅"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"33. 豆科蝶形花亚科花冠为（）", options:["辐射对称","蝶形花冠","唇形花冠","管状花冠"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"34. 不属于甘草正品基源的是（）", options:["乌拉尔甘草","光果甘草","胀果甘草","刺果甘草"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"35. 中药皱皮木瓜原植物为（）", options:["贴梗海棠","山楂","杏","梅"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"36. 川黄柏原植物是（）", options:["黄皮树","黄檗","关黄柏","黄连"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"37. 穿心莲属于下面哪个科（）", options:["唇形科","菊科","十字花科","爵床科"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"38. 绞股蓝属于（）", options:["唇形科","菊科","大戟科","葫芦科"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"39. 进口血竭原植物是（）", options:["麒麟竭","剑叶龙血树","海南龙血树","棕榈"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"40. 松贝的基源植物是（）", options:["甘肃贝母","梭砂贝母","卷叶贝母","暗紫贝母"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"41. 软紫草正品来源为新疆紫草和（）", options:["内蒙紫草","滇紫草","密花滇紫草","露蕊滇紫草"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"42. 紫苏入药部位不包括（）", options:["果实","叶","茎","根"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"43. 天南星正品基源不包含（）", options:["天南星","异叶天南星","东北天南星","虎杖"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"44. 以块茎入药的是（）", options:["天麻","麦冬","郁金","何首乌"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"45. 连翘入药部位是（）", options:["根","茎","果实","叶"], answer:[2] },
+  { type:"single", unit:"单选题", stem:"46. 白花曼陀罗的花药材名为（）", options:["洋金花","金银花","红花","槐花"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"47. 毛地黄叶用来提取（）", options:["生物碱","强心苷","挥发油","多糖"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"48. 栝楼的根药材名是（）", options:["天花粉","瓜蒌仁","桔梗","葛根"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"49. 姜黄块根药材叫（）", options:["黄丝郁金","莪术","干姜","片姜黄"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"50. 西红花入药部位是（）", options:["花瓣","花柱和柱头","雄蕊","花蕾"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"51. 地黄入药部位是（）", options:["块根","根状茎","块茎","鳞茎"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"52. 麻黄入药部位是（）", options:["根","草质茎","叶","果实"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"53. 木贼科木贼茎识别要点（）", options:["节明显","有乳汁","叶大","花大"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"54. 木麻黄科植物叶退化为（）", options:["鳞片状","针状","羽状","心形"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"55. 茜草科植物常具有（）", options:["托叶","叶鞘","卷须","刺"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"56. 桔梗科植物常含有（）", options:["乳汁、菊糖","树脂","草酸钙簇晶","挥发油"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"57. 天南星科花序类型（）", options:["肉穗花序，具佛焰苞","总状花序","伞形花序","头状花序"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"58. 大戟科植物典型特征（）", options:["常有乳汁","蝶形花","四强雄蕊","叶鞘"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"59. 木兰科花多为（）", options:["两性花","单性花","唇形花","蝶形花"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"60. 爵床科茎常出现（）", options:["节膨大","中空","有翅","匍匐"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"61. 芸香科叶片识别特征（）", options:["透明油腺点","托叶鞘","叶鞘","卷须"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"62. 桑科植物常有（）", options:["乳汁，钟乳体","树脂","黏液","挥发油"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"63. 蔷薇科绣线菊亚科果实类型（）", options:["蓇葖果","梨果","核果","瘦果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"64. 蔷薇亚科主要果实（）", options:["聚合瘦果","梨果","核果","蓇葖果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"65. 苹果亚科果实类型（）", options:["梨果","核果","荚果","角果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"66. 桃、梅属于蔷薇科（）", options:["绣线菊亚科","蔷薇亚科","苹果亚科","李亚科"], answer:[3] },
+  { type:"single", unit:"单选题", stem:"67. 豆科含羞草亚科花冠（）", options:["辐射对称","蝶形","唇形","管状"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"68. 云实（苏木）亚科花冠为（）", options:["假蝶形花冠","蝶形花冠","辐射对称","唇形"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"69. 蝶形花亚科旗瓣位置（）", options:["最外方","最内方","下方","两侧"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"70. 葫芦科植物大多为（）", options:["草质藤本，具卷须","木本","灌木","乔木"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"71. 十字花科子房位置（）", options:["子房上位","子房下位","子房半下位","周位"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"72. 伞形科特有果实（）", options:["双悬果","核果","浆果","荚果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"73. 五加科果实多为（）", options:["浆果或核果","双悬果","荚果","角果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"74. 姜科可特化为唇瓣的结构是（）", options:["退化雄蕊","旗瓣","翼瓣","龙骨瓣"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"75. 龙血树属可产生（）", options:["树脂（血竭）","乳汁","黏液","挥发油"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"76. 大戟科子房一般为（）", options:["3心皮3室","2心皮","5心皮","1心皮"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"77. 爵床科果实类型多为（）", options:["蒴果","核果","浆果","荚果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"78. 不属于茜草科果实类型（）", options:["双悬果","蒴果","浆果","核果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"79. 桔梗科花冠常为（）", options:["钟状","蝶形","唇形","十字形"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"80. 天南星科佛焰苞属于（）", options:["苞片","花瓣","萼片","总苞"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"81. 锦葵科花药特点（）", options:["花药1室","花药2室","花药4室","多室"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"82. 芸香科特有果实（）", options:["柑果","双悬果","荚果","角果"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"83. 木兰科原始性状（）", options:["花被多数，雄蕊、心皮多数离生螺旋排列","花单性","花冠唇形","子房下位"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"84. 晶鞘纤维常见于（）", options:["甘草、黄柏","薄荷","麻黄","桔梗"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"85. 菊糖遇乙醇会（）", options:["析出结晶","溶解消失","变为红色","变蓝"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"86. 糊粉粒遇到碘试液显（）", options:["暗黄色","蓝紫色","红色","黑色"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"87. 脂肪油遇苏丹Ⅲ试液显（）", options:["橘红色","蓝色","紫色","绿色"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"88. 碳酸钙结晶遇醋酸会（）", options:["溶解并释放CO₂","不溶解","变为蓝色","析出结晶"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"89. 木栓化细胞壁加苏丹Ⅲ显（）", options:["红色","蓝色","紫色","绿色"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"90. 根初生木质部成熟方式（）", options:["外始式","内始式","外起源","内起源"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"91. 双子叶植物茎初生木质部成熟方式（）", options:["外始式","内始式","外起源","内起源"], answer:[1] },
+  { type:"single", unit:"单选题", stem:"92. 药材学上“根皮”指（）", options:["形成层以外所有部分","周皮","韧皮部","皮层"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"93. 皮孔属于什么结构（）", options:["周皮上气体交换通道","气孔","分泌道","分泌腔"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"94. 侵填体存在于（）", options:["导管","筛管","乳汁管","树脂道"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"95. 胼胝体堵塞（）", options:["筛管筛孔","导管纹孔","分泌腔","油室"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"96. 葫芦科茎维管束类型（）", options:["双韧维管束","无限外韧","周韧","辐射"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"97. 石细胞属于（）", options:["厚壁组织死细胞","厚角组织活细胞","分泌组织","薄壁组织"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"98. 乳汁管属于（）", options:["内部分泌组织","外部分泌组织","机械组织","保护组织"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"99. 木贼科植物属于（）", options:["蕨类，木贼纲","裸子植物","被子植物双子叶","被子植物单子叶"], answer:[0] },
+  { type:"single", unit:"单选题", stem:"100. 麻黄科植物导管存在于（）", options:["木质部","韧皮部","皮层","髓"], answer:[0] },
+
+  // ===== 二、填空题 25道 =====
+  { type:"blank", unit:"填空题", stem:"1. 木质化细胞壁加间苯三酚+浓盐酸显（　）色。", answerText:"红" },
+  { type:"blank", unit:"填空题", stem:"2. 白色体分为造粉体、蛋白质体和（　）。", answerText:"造油体" },
+  { type:"blank", unit:"填空题", stem:"3. 草酸钙结晶五种形态：方晶、簇晶、针晶、砂晶、（　）。", answerText:"柱晶" },
+  { type:"blank", unit:"填空题", stem:"4. 根内皮层不增厚的细胞叫做（　）。", answerText:"通道细胞" },
+  { type:"blank", unit:"填空题", stem:"5. 凯氏带位于根的（　）。", answerText:"内皮层" },
+  { type:"blank", unit:"填空题", stem:"6. 薄荷气孔轴式为（　）。", answerText:"直轴式" },
+  { type:"blank", unit:"填空题", stem:"7. 嵌晶纤维次生壁外层嵌细小（　）。", answerText:"草酸钙方晶" },
+  { type:"blank", unit:"填空题", stem:"8. 根初生韧皮部发育方式为（　）。", answerText:"外始式" },
+  { type:"blank", unit:"填空题", stem:"9. 双子叶植物叶片由表皮、（　）、叶脉组成。", answerText:"叶肉" },
+  { type:"blank", unit:"填空题", stem:"10. 双受精是（　）植物特有现象。", answerText:"被子" },
+  { type:"blank", unit:"填空题", stem:"11. 胚乳由精子和（　）结合形成。", answerText:"两个极核" },
+  { type:"blank", unit:"填空题", stem:"12. 菊科雄蕊类型（　）。", answerText:"聚药雄蕊" },
+  { type:"blank", unit:"填空题", stem:"13. 锦葵科雄蕊类型（　）。", answerText:"单体雄蕊" },
+  { type:"blank", unit:"填空题", stem:"14. 黄芪基源：膜荚黄芪与（　）。", answerText:"蒙古黄芪" },
+  { type:"blank", unit:"填空题", stem:"15. 十字花科特有果实（　）。", answerText:"角果" },
+  { type:"blank", unit:"填空题", stem:"16. 伞形科特有果实（　）。", answerText:"双悬果" },
+  { type:"blank", unit:"填空题", stem:"17. 蝶形花冠组成：旗瓣1，翼瓣2，（　）。", answerText:"龙骨瓣2" },
+  { type:"blank", unit:"填空题", stem:"18. 地黄加工品分为鲜地黄、生地黄、（　）。", answerText:"熟地黄" },
+  { type:"blank", unit:"填空题", stem:"19. 麻黄入药部位（　）。", answerText:"草质茎" },
+  { type:"blank", unit:"填空题", stem:"20. 栝楼根药材名（　）。", answerText:"天花粉" },
+  { type:"blank", unit:"填空题", stem:"21. 姜黄块根药材（　）。", answerText:"黄丝郁金" },
+  { type:"blank", unit:"填空题", stem:"22. 川贝母入药部位（　）。", answerText:"鳞茎" },
+  { type:"blank", unit:"填空题", stem:"23. 根次生结构包含次生维管组织与（　）。", answerText:"周皮" },
+  { type:"blank", unit:"填空题", stem:"24. 晶鞘纤维是纤维束外加含草酸钙结晶的（　）。", answerText:"薄壁细胞鞘" },
+  { type:"blank", unit:"填空题", stem:"25. 木贼科植物茎有明显（　）。", answerText:"节与节间" },
+
+  // ===== 三、判断题 30道 =====
+  { type:"tf", unit:"判断题", stem:"1. 间苯三酚+浓盐酸可以鉴别木质化细胞壁。", answerTF:true, explain:"木质素遇该试剂显红色。" },
+  { type:"tf", unit:"判断题", stem:"2. 桑科植物叶常可见碳酸钙钟乳体。", answerTF:true, explain:"钟乳体是桑科、爵床科重要显微特征。" },
+  { type:"tf", unit:"判断题", stem:"3. 草酸钙结晶存在于细胞液，属于细胞后含物。", answerTF:true, explain:"后含物是代谢产生非生命物质。" },
+  { type:"tf", unit:"判断题", stem:"4. 植物所有细胞都含有叶绿体。", answerTF:false, explain:"根部细胞、表皮细胞一般无叶绿体。" },
+  { type:"tf", unit:"判断题", stem:"5. 大青叶正品来源于爵床科马蓝。", answerTF:false, explain:"正品大青叶为十字花科菘蓝的叶。" },
+  { type:"tf", unit:"判断题", stem:"6. 凯氏带位于根的中柱鞘。", answerTF:false, explain:"凯氏带是根内皮层细胞壁带状加厚。" },
+  { type:"tf", unit:"判断题", stem:"7. 通道细胞是根内皮层少数不木栓化增厚的细胞。", answerTF:true, explain:"利于物质通过内皮层。" },
+  { type:"tf", unit:"判断题", stem:"8. 角质层属于植物的分泌组织。", answerTF:false, explain:"角质层属于保护组织。" },
+  { type:"tf", unit:"判断题", stem:"9. 薄荷叶气孔轴式为直轴式。", answerTF:true, explain:"直轴式气孔常见于爵床科、唇形科。" },
+  { type:"tf", unit:"判断题", stem:"10. 导管分子是成熟生活细胞。", answerTF:false, explain:"导管分子成熟为死细胞。" },
+  { type:"tf", unit:"判断题", stem:"11. 筛管分子成熟后无细胞核，属于生活细胞。", answerTF:true, explain:"伴胞为筛管提供能量。" },
+  { type:"tf", unit:"判断题", stem:"12. 根初生维管束是辐射维管束。", answerTF:true, explain:"木质部、韧皮部相间辐射排列。" },
+  { type:"tf", unit:"判断题", stem:"13. 束中形成层来自原形成层。", answerTF:true, explain:"原形成层残留部分成为束中形成层。" },
+  { type:"tf", unit:"判断题", stem:"14. 栅栏组织位于叶片下表皮内侧。", answerTF:false, explain:"栅栏组织在上表皮内侧。" },
+  { type:"tf", unit:"判断题", stem:"15. 心皮是变态叶，构成雌蕊。", answerTF:true, explain:"心皮是生殖变态叶。" },
+  { type:"tf", unit:"判断题", stem:"16. 双受精是裸子植物特有现象。", answerTF:false, explain:"双受精仅被子植物具有。" },
+  { type:"tf", unit:"判断题", stem:"17. 无花果肉质可食部分是花序轴。", answerTF:true, explain:"无花果为隐头花序。" },
+  { type:"tf", unit:"判断题", stem:"18. 全部豆科植物都具有蝶形花冠。", answerTF:false, explain:"含羞草亚科辐射对称，云实亚科假蝶形。" },
+  { type:"tf", unit:"判断题", stem:"19. 十字花科具有四强雄蕊。", answerTF:true, explain:"6枚雄蕊4长2短。" },
+  { type:"tf", unit:"判断题", stem:"20. 伞形科植物茎常中空，叶柄基部扩大成鞘。", answerTF:true, explain:"伞形科重要识别特征。" },
+  { type:"tf", unit:"判断题", stem:"21. 葫芦科多为草质藤本，常具卷须。", answerTF:true, explain:"葫芦科典型形态。" },
+  { type:"tf", unit:"判断题", stem:"22. 麻黄入药部位是根。", answerTF:false, explain:"药用部位是草质茎，根可固表止汗。" },
+  { type:"tf", unit:"判断题", stem:"23. 西红花是番红花的花柱与柱头。", answerTF:true, explain:"不是花瓣，鸢尾科。" },
+  { type:"tf", unit:"判断题", stem:"24. 天南星科植物具有佛焰苞包裹肉穗花序。", answerTF:true, explain:"天南星科标志性特征。" },
+  { type:"tf", unit:"判断题", stem:"25. 菊糖溶于乙醇，切片观察菊糖需要用水装片。", answerTF:false, explain:"菊糖不溶于乙醇，乙醇装片才可见结晶。" },
+  { type:"tf", unit:"判断题", stem:"26. 厚角组织细胞为活细胞，可以含叶绿体。", answerTF:true, explain:"细胞壁局部加厚，非木质化。" },
+  { type:"tf", unit:"判断题", stem:"27. 石细胞属于厚壁组织，成熟后是死细胞。", answerTF:true, explain:"细胞壁全面木质化增厚。" },
+  { type:"tf", unit:"判断题", stem:"28. 木贼科植物有真正的花和果实。", answerTF:false, explain:"木贼属于蕨类，孢子繁殖，无花、果实。" },
+  { type:"tf", unit:"判断题", stem:"29. 大戟科植物多数植株含有乳汁。", answerTF:true, explain:"乳汁是大戟科重要识别特征。" },
+  { type:"tf", unit:"判断题", stem:"30. 蔷薇科四个亚科全部子房上位。", answerTF:false, explain:"苹果亚科子房下位。" },
+
+  // ===== 四、名词解释 20道 =====
+  { type:"term", unit:"名词解释", stem:"1. 胞间连丝", answerText:"穿过细胞壁，连接相邻两个细胞原生质体的原生质细丝，完成细胞间物质交流。" },
+  { type:"term", unit:"名词解释", stem:"2. 凯氏带", answerText:"根内皮层细胞径向壁、横向壁上木栓质、木质化带状增厚结构，控制物质转运。" },
+  { type:"term", unit:"名词解释", stem:"3. 通道细胞", answerText:"根内皮层少数没有发生凯氏带增厚的细胞，是物质进出维管柱通道。" },
+  { type:"term", unit:"名词解释", stem:"4. 气孔轴式", answerText:"保卫细胞连同周围副卫细胞的排列方式，是叶类药材显微鉴定依据。" },
+  { type:"term", unit:"名词解释", stem:"5. 嵌晶纤维", answerText:"纤维次生壁外层密嵌细小草酸钙方晶的纤维。" },
+  { type:"term", unit:"名词解释", stem:"6. 晶鞘纤维", answerText:"一束纤维，外围被许多含有草酸钙结晶的薄壁细胞包围形成的复合体。" },
+  { type:"term", unit:"名词解释", stem:"7. 分泌组织", answerText:"由具有分泌功能细胞构成，分为外部分泌组织（腺毛、蜜腺）和内部分泌组织（油室、乳汁管、树脂道）。" },
+  { type:"term", unit:"名词解释", stem:"8. 维管形成层", answerText:"侧生分生组织，向内产生次生木质部，向外产生次生韧皮部，使根、茎增粗。" },
+  { type:"term", unit:"名词解释", stem:"9. 周皮", answerText:"次生保护组织，由木栓层、木栓形成层、栓内层三部分共同组成。" },
+  { type:"term", unit:"名词解释", stem:"10. 心皮", answerText:"构成雌蕊的变态叶，是雌蕊的基本单位。" },
+  { type:"term", unit:"名词解释", stem:"11. 双受精", answerText:"被子植物特有；一个精子和卵细胞结合成合子，另一个精子和两个极核结合形成胚乳。" },
+  { type:"term", unit:"名词解释", stem:"12. 聚药雄蕊", answerText:"雄蕊花药互相合生，花丝彼此分离，菊科典型特征。" },
+  { type:"term", unit:"名词解释", stem:"13. 单体雄蕊", answerText:"全部花丝联合成一束，花药分离，锦葵科典型。" },
+  { type:"term", unit:"名词解释", stem:"14. 四强雄蕊", answerText:"雄蕊共6枚，4长2短，十字花科特有。" },
+  { type:"term", unit:"名词解释", stem:"15. 蝶形花冠", answerText:"5枚花瓣，1枚旗瓣、2枚翼瓣、2枚龙骨瓣，豆科蝶形花亚科特征。" },
+  { type:"term", unit:"名词解释", stem:"16. 双悬果", answerText:"伞形科特有分果；成熟时分离为两个分果瓣，悬挂在心皮柄上。" },
+  { type:"term", unit:"名词解释", stem:"17. 佛焰苞", answerText:"天南星科包裹肉穗花序的大型变态苞片。" },
+  { type:"term", unit:"名词解释", stem:"18. 花程式", answerText:"用字母、数字、符号代表花的各部分组成、数目、排列、子房位置的公式。" },
+  { type:"term", unit:"名词解释", stem:"19. 钟乳体", answerText:"碳酸钙结晶，多存在桑科、爵床科植物叶片细胞壁上。" },
+  { type:"term", unit:"名词解释", stem:"20. 细胞后含物", answerText:"植物细胞新陈代谢产生的非生命物质，如淀粉、菊糖、各类结晶、脂肪油，为生药显微鉴定重要依据。" },
+
+  // ===== 五、简答题 10道 =====
+  { type:"essay", unit:"简答题", stem:"1. 写出十字花科花程式，并解释符号含义。", answerText:"*K₄C₄A₂₊₄G₍₂:₂:∞₎\n* 辐射对称；K₄ 萼片4枚；C₄ 花瓣4枚；A₂₊₄ 四强雄蕊；G 子房上位；(2:2:∞) 2心皮合生，2室，胚珠多数。" },
+  { type:"essay", unit:"简答题", stem:"2. 写出豆科蝶形花亚科花程式，解释符号含义。", answerText:"↑K₍₅₎C₅A₍₉₎₊₁G₁:₁:∞\n↑ 两侧对称；K₍₅₎ 萼片5枚合生；C₅ 花瓣5枚蝶形；A₍₉₎₊₁ 二体雄蕊；G₁:₁:∞ 子房上位，1心皮，1室，胚珠多数。" },
+  { type:"essay", unit:"简答题", stem:"3. 写出伞形科识别特征，列举5种药用植物及药用部位。", answerText:"识别特征：芳香草本；茎多中空；叶柄基部扩大成鞘抱茎；复伞形花序；花小；子房下位；果实为双悬果。\n药用植物：\n①当归：根；②川芎：根茎；③白芷：根；④柴胡：根；⑤防风：根。" },
+  { type:"essay", unit:"简答题", stem:"4. 写出桑科识别特征，列举5种药用植物及药用部位。", answerText:"识别特征：木本或草本，体内常有乳汁；常有钟乳体（碳酸钙结晶）；单叶互生；花序有葇荑、隐头花序；果实为聚花果。\n药用植物：\n①桑：根皮；②桑：嫩枝；③桑：叶；④桑：聚花果；⑤无花果：隐花果。" },
+  { type:"essay", unit:"简答题", stem:"5. 豆科分为哪几个亚科，写出亚科名称。", answerText:"豆科分为3个亚科：含羞草亚科、云实亚科（苏木亚科）、蝶形花亚科。" },
+  { type:"essay", unit:"简答题", stem:"6. 蔷薇科分为哪几个亚科，写出亚科名称。", answerText:"蔷薇科4个亚科：绣线菊亚科、蔷薇亚科、苹果亚科（梨亚科）、李亚科（梅亚科）。" },
+  { type:"essay", unit:"简答题", stem:"7. 比较豆科3个亚科主要区别。", answerText:"- 含羞草亚科：花辐射对称，花瓣镊合状排列，雄蕊多数；\n- 云实亚科：花两侧对称，假蝶形花冠，旗瓣位于最内侧；\n- 蝶形花亚科：花两侧对称，蝶形花冠，旗瓣在最外侧，常二体雄蕊。" },
+  { type:"essay", unit:"简答题", stem:"8. 比较蔷薇科4个亚科主要区别。", answerText:"- 绣线菊亚科：子房上位，蓇葖果，心皮常5枚；\n- 蔷薇亚科：子房上位，聚合瘦果，心皮多数离生；\n- 苹果亚科：子房下位，梨果；\n- 李亚科：子房上位，心皮1枚，核果。" },
+  { type:"essay", unit:"简答题", stem:"9. 简述双子叶植物根初生构造（由外至内）。", answerText:"由三大部分：表皮、皮层、维管柱。\n①表皮：单层细胞，向外突出形成根毛，无角质层；\n②皮层分外皮层、皮层薄壁组织、内皮层，内皮层具有凯氏带，存在通道细胞；\n③维管柱：中柱鞘（有潜在分生能力）；初生木质部、初生韧皮部呈辐射相间排列；两者发育方式均为外始式；一般无髓。" },
+  { type:"essay", unit:"简答题", stem:"10. 简述双子叶木本植物茎的次生构造。", answerText:"①维管形成层由束中形成层+束间形成层共同连成环；向内分裂产生次生木质部（木材，可形成年轮、早材晚材，边材心材）；向外产生次生韧皮部；维管射线完成横向运输。\n②中柱鞘或者皮层细胞分化产生木栓形成层，向外形成木栓层，向内形成栓内层，三者共同构成周皮，周皮上具皮孔。\n③由外向内依次：周皮→残存皮层→次生韧皮部→形成层→次生木质部→髓，中间存在髓射线。" }
+];
+
+// ==================== 逻辑 ====================
+let list = [...questions];
+let idx = 0;
+let mode = 'all';
+let answered = JSON.parse(localStorage.getItem('med2_answered') || '{}');
+let choices = JSON.parse(localStorage.getItem('med2_choices') || '{}');
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  if (m === 'random') list = [...questions].sort(() => Math.random() - 0.5);
+  else if (m === 'wrong') list = questions.filter(q => answered[q.stem] === false);
+  else if (m === 'single') list = questions.filter(q => q.type === 'single');
+  else if (m === 'blank') list = questions.filter(q => q.type === 'blank');
+  else if (m === 'tf') list = questions.filter(q => q.type === 'tf');
+  else if (m === 'term') list = questions.filter(q => q.type === 'term');
+  else if (m === 'essay') list = questions.filter(q => q.type === 'essay');
+  else list = [...questions];
+  idx = 0; render();
+}
+
+function onlyWrongRedo() {
+  const wrongQs = questions.filter(q => answered[q.stem] === false);
+  if (wrongQs.length === 0) { alert('当前没有错题'); return; }
+  wrongQs.forEach(q => { delete answered[q.stem]; delete choices[q.stem]; });
+  localStorage.setItem('med2_answered', JSON.stringify(answered));
+  localStorage.setItem('med2_choices', JSON.stringify(choices));
+  list = [...wrongQs]; idx = 0; mode = 'wrongRedo';
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  render();
+}
+
+function resetAll() {
+  if (confirm('确定清零所有答题记录？')) {
+    localStorage.removeItem('med2_answered');
+    localStorage.removeItem('med2_choices');
+    answered = {}; choices = {};
+    setMode('all');
+  }
+}
+
+function updateStats() {
+  const vals = Object.values(answered);
+  document.getElementById('done').textContent = vals.length;
+  document.getElementById('right').textContent = vals.filter(v => v === true).length;
+  document.getElementById('wrong').textContent = vals.filter(v => v === false).length;
+  document.getElementById('bar').style.width = (vals.length / questions.length * 100) + '%';
+}
+
+function render() {
+  document.getElementById('total').textContent = questions.length;
+  updateStats();
+
+  const q = list[idx];
+  const stemEl = document.getElementById('stem');
+  const optEl = document.getElementById('options');
+  const hintEl = document.getElementById('hint');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const revealBtn = document.getElementById('revealBtn');
+  const answerBox = document.getElementById('answerBox');
+
+  prevBtn.disabled = idx === 0;
+  nextBtn.disabled = idx >= list.length - 1;
+  revealBtn.style.display = 'none';
+  revealBtn.textContent = '👁 显示答案';
+  answerBox.classList.remove('show');
+  answerBox.textContent = '';
+
+  if (!q) {
+    stemEl.textContent = (mode === 'wrong' || mode === 'wrongRedo') ? '错题本是空的 🎉' : '没有题目啦 🎉';
+    optEl.innerHTML = ''; hintEl.textContent = '';
+    document.getElementById('unit').textContent = '-';
+    document.getElementById('index').textContent = '0 / 0';
+    return;
+  }
+
+  document.getElementById('unit').textContent = q.unit;
+  document.getElementById('index').textContent = `第 ${idx + 1} / ${list.length} 题`;
+  stemEl.textContent = q.stem;
+
+  optEl.innerHTML = '';
+  const prevAns = choices[q.stem];
+
+  if (q.type === 'single') {
+    q.options.forEach((text, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = `${String.fromCharCode(65 + i)}. ${text}`;
+      if (prevAns !== undefined) {
+        btn.disabled = true;
+        if (q.answer.includes(i)) btn.classList.add('correct');
+        if (prevAns === i && !q.answer.includes(i)) btn.classList.add('wrong');
+      }
+      btn.onclick = () => choose(i);
+      optEl.appendChild(btn);
+    });
+    hintEl.textContent = prevAns !== undefined
+      ? (answered[q.stem] ? '✅ 之前答对了' : '❌ 之前答错了，正确答案已标绿')
+      : '';
+  } else if (q.type === 'tf') {
+    ['正确','错误'].forEach((text, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = text;
+      const ansIndex = q.answerTF ? 0 : 1;
+      if (prevAns !== undefined) {
+        btn.disabled = true;
+        if (i === ansIndex) btn.classList.add('correct');
+        if (i === prevAns && i !== ansIndex) btn.classList.add('wrong');
+      }
+      btn.onclick = () => chooseTF(i, ansIndex);
+      optEl.appendChild(btn);
+    });
+    hintEl.textContent = prevAns !== undefined
+      ? (answered[q.stem] ? '✅ 之前答对了' : '❌ 之前答错了，正确答案已标绿')
+      : '请判断对错';
+  } else {
+    // 填空/名词解释/简答：显示答案按钮
+    hintEl.textContent = q.type === 'blank' ? '填空题：先回忆，再点显示答案'
+      : q.type === 'term' ? '名词解释：先自己复述，再点显示答案'
+      : '简答题：先作答，再点显示答案';
+    revealBtn.style.display = 'block';
+    answerBox.textContent = q.answerText + (q.explain ? '\n解析：' + q.explain : '');
+  }
+}
+
+function choose(i) {
+  const q = list[idx];
+  const correct = q.answer.includes(i);
+  answered[q.stem] = correct;
+  choices[q.stem] = i;
+  localStorage.setItem('med2_answered', JSON.stringify(answered));
+  localStorage.setItem('med2_choices', JSON.stringify(choices));
+
+  document.querySelectorAll('.opt').forEach((b, bi) => {
+    b.disabled = true;
+    if (q.answer.includes(bi)) b.classList.add('correct');
+    if (bi === i && !correct) b.classList.add('wrong');
+  });
+  document.getElementById('hint').textContent = correct ? '✅ 回答正确' : '❌ 回答错误，正确答案已标绿';
+  updateStats();
+  setTimeout(() => { if (idx < list.length - 1) { idx++; render(); } }, 750);
+}
+
+function chooseTF(i, ansIndex) {
+  const q = list[idx];
+  const correct = i === ansIndex;
+  answered[q.stem] = correct;
+  choices[q.stem] = i;
+  localStorage.setItem('med2_answered', JSON.stringify(answered));
+  localStorage.setItem('med2_choices', JSON.stringify(choices));
+
+  document.querySelectorAll('.opt').forEach((b, bi) => {
+    b.disabled = true;
+    if (bi === ansIndex) b.classList.add('correct');
+    if (bi === i && !correct) b.classList.add('wrong');
+  });
+  document.getElementById('hint').textContent = (correct ? '✅ 判断正确' : '❌ 判断错误，正确答案已标绿') + '\n解析：' + (q.explain || '');
+  updateStats();
+  setTimeout(() => { if (idx < list.length - 1) { idx++; render(); } }, 900);
+}
+
+function toggleReveal() {
+  const box = document.getElementById('answerBox');
+  box.classList.toggle('show');
+  document.getElementById('revealBtn').textContent = box.classList.contains('show') ? '🙈 收起答案' : '👁 显示答案';
+}
+
+function prevQ() { if (idx > 0) { idx--; render(); } }
+function nextQ() { if (idx < list.length - 1) { idx++; render(); } }
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+render();
+</script>
+</body>
+</html>
